@@ -2,6 +2,7 @@ class Enemy:
     #constructer function, object actor is a parameter, actor x position and y position are the next parameters, variable image is not required as a parameter and frame_delay has a default value 
     def __init__(self, actor, images=None, frame_delay=5):
         self.actor = actor
+        self._pos = self.actor.pos
         #sets the default sprite frames to the variable
         self.images = ['enemy0', 'enemy1', 'enemy2']
         self.frame_delay = frame_delay
@@ -27,8 +28,12 @@ class Enemy:
         self._alive = False
         self.actor.x = -1000
         self.actor.y = -1000
+        
+    def reset(self):
+        self.actor.pos = self._pos
+        self._health_points = 3
+        self._alive = True
 
-    #animation method, must be called on the update function on index.py
     def animate_standard(self):
         if self._state == 'standard':
 

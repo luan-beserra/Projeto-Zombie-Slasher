@@ -2,6 +2,7 @@ class MainCharacter:
     #constructer function, object actor is a parameter, actor x position and y position are the next parameters, variable image is not required as a parameter and frame_delay has a default value 
     def __init__(self, actor, images=None, frame_delay=5):
         self.actor = actor
+        self._pos = self.actor.pos
         #sets the default sprite frames to the variable
         self.images = ['mc0', 'mc1', 'mc2']
         self.frame_delay = frame_delay
@@ -27,20 +28,17 @@ class MainCharacter:
     def draw(self):
         self.actor.draw()
 
-    #animation method, must be called on the update function on index.py
     def animate_standard(self):
         if self._state == 'standard':
 
             #each frame increments the variable
             self._counter += 1        
-            # delay variable controls the time between the start of an animation, the counter must be greater so the animation sprites would not happen at every single frame
             if self._counter >= self.frame_delay:
                 #sets the frame variable to be used as the images index number
                 self._frame = (self._frame + 1) % len(self.images)
                 self.actor.image = self.images[self._frame]
                 self._counter = 0
 
-    #animation method, must be called on the update function on index.py
     def animate_attack(self):
         # only starts when a current attack is not happening and 
         if self.attack_done and self._state != 'attack':
@@ -72,7 +70,7 @@ class MainCharacter:
 
     #diminuir gravity para pular mais alto
     def move(self, keyboard, velocity=6, gravity=0.2, jump_strength=-14):
-        # sovimento horizontal
+        # movimento horizontal
         if keyboard.right and self.actor.x < 780:
             self.actor.x += velocity
         if keyboard.left and self.actor.x > 15:
@@ -87,3 +85,8 @@ class MainCharacter:
             self._is_jumping = True
             self._velocity_y = jump_strength
             self._jump_count = 1
+            
+    def reset(self):
+        self.actor.pos = self._pos
+        self._health_points = 10
+        self._alive = True

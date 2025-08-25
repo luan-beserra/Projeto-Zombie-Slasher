@@ -8,9 +8,10 @@ WIDTH = 800
 HEIGHT = 600
 
 white = (255, 255, 255)
+red = (255, 0, 0)
 
-# Variaveis para controlar fluxo de telas
-# Variáveis globais para cooldown
+# variaveis para controle de fluxo
+sound_on = True
 damage_cooldown_counter = 0
 damage_cooldown_max = 45
 mc1_dead = False
@@ -18,10 +19,15 @@ game_state = 'menu'
 mc_kills = 0
 restart = False
 
+if sound_on:
+    music.play('game_background') 
+    music.set_volume(0.4)
+
+
 # Creating ground and platforms
 ground = Actor('ground2.0', (400, 680))
 
-#Arrays de plataforma correspondentes ao nível
+#dicionario de plataforma correspondentes ao nível
 plataforms_level_one = {
     'platform1': Actor('plataform3.0', (300, 520)),  
     'platform2': Actor('plataform3.0', (460, 405)),
@@ -38,15 +44,17 @@ mc = Actor('mc0', (mc_x_default_position, mc_y_default_position))
 mc1 = MainCharacter(mc)
 mc1_previous_y = mc1.actor.y
 
-button_sound_actor = Actor('button-sound', (200, 300))
-button_sound = Button(button_sound_actor)
+#buttons
+button_sound_actor = Actor('button-sound', (200, 400))
+button_sound = Button(button_sound_actor, button_sound_actor.pos)
 
-button_play_actor = Actor('button-play', (200, 300))
-button_play = Button(button_play_actor)
+button_play_actor = Actor('button-play', (400, 400))
+button_play = Button(button_play_actor, button_play_actor.pos)
 
-button_close_actor = Actor('button-close', (200, 300))
-button_close = Button(button_close_actor)
+button_close_actor = Actor('button-close', (600, 400))
+button_close = Button(button_close_actor, button_close_actor.pos)
 
+#enemies
 en1_actor = Actor('enemy0', (430, 395))
 en1 = Enemy(en1_actor)
 en1_previous_y = en1.actor.y
@@ -59,28 +67,32 @@ def update():
     global game_state, mc_kills, mc1_dead
     global damage_cooldown_counter, damage_cooldown_max
 
-    if not mc1_dead and game_state == '':
-        # Movimento do personagem
+    if not mc1_dead and game_state == 'game':
+        # movimento do personagem
         mc1.move(keyboard)
 
-        # Sistema de colisão
+        #sstema de colisão
         mc1_colission = handle_collision(mc1, all_solid_surfaces)
         en1_collision = handle_collision(en1, all_solid_surfaces)
         en2_collision = handle_collision(en2, all_solid_surfaces)
-        
 
-        # Sistema de animacao
+
+        #sistema de animacao
         if mc1._state == 'attack':
             mc1.animate_attack()
         elif keyboard.space and mc1.attack_done:
             if mc1.actor.colliderect(en1_actor) and en1._alive:
                 mc1.animate_attack()
+                if sound_on:
+                    sounds.mc_hit.play()
                 en1._health_points -= 1
                 if en1._health_points < 1:
                     en1.kill()
                     mc_kills += 1
             elif mc1.actor.colliderect(en2_actor) and en2._alive:
                 mc1.animate_attack()
+                if sound_on:
+                    sounds.mc_hit.play()
                 en2._health_points -= 1
                 if en2._health_points < 1:
                     en2.kill()
@@ -111,12 +123,16 @@ def update():
 
         if en1._alive and en1.actor.colliderect(mc1.actor) and can_take_damage:
             mc1._health_points -= 1
+            if sound_on:
+                sounds.damage.play()
             damage_cooldown_counter = damage_cooldown_max  # Inicia cooldown
             if mc1._health_points < 1:
                 mc1_dead = True
 
         if en2._alive and en2.actor.colliderect(mc1.actor) and can_take_damage:
             mc1._health_points -= 1
+            if sound_on:
+                sounds.damage.play()
             damage_cooldown_counter = damage_cooldown_max  # Inicia cooldown
             if mc1._health_points < 1:
                 mc1_dead = True
@@ -134,31 +150,32 @@ def update():
         if mc_kills == 2:
             game_state = 'done'
             
-        if restart:
-            game_state = 'game'
-
 
 def draw():
-    global game_state, mc_kills, restart
+    global game_state, mc_kills, mc1_dead
     
     if game_state == 'menu':
         screen.clear()
+        screen.blit('game_bg', (0, 0))
+        screen.draw.text('ZOMBIE SLAYER', centerx=380, centery=180, color=(red), fontname=('creepster'), fontsize=60)
         button_play.draw()
         button_close.draw()
         button_sound.draw()
         
-        
     if game_state == 'game' and mc1_dead:
         screen.clear()
-        screen.draw.text('GAME OVER', centerx=380, centery=300, color=(white), fontname=('creepster'), fontsize=60)
-        screen.draw.text('PRESSIONE R PARA JOGAR DE NOVO', centerx=380, centery=300, color=(white), fontname=('creepster'), fontsize=60)
-
-        
-            
+        screen.draw.text('GAME OVER', centerx=380, centery=250, color=(white), fontname=('creepster'), fontsize=60)
+        screen.draw.text('PRESSIONE R PARA JOGAR DE NOVO', centerx=400, centery=340, color=(white), fontname=('creepster'), fontsize=60)
+        if keyboard.r:
+                mc1_dead = False
+                mc_kills = 0
+                en1.reset()
+                en2.reset()
+                mc1.reset()
+                game_state = 'game'
     else:
         if game_state == 'game' and mc1_dead == False:
             screen.clear()
-            
             screen.blit('game_bg', (0, 0))
             # Chao
             ground.draw()
@@ -172,12 +189,17 @@ def draw():
             if en2._alive:
                 en2.draw()
                 
-            elif game_state == 'done' and mc1_dead == False:
-                screen.clear()
-                screen.draw.text('JOGO CONCLUIDO', centerx=380, centery=300, color=(white), fontname=('creepster'), fontsize=60)
-                screen.draw.text('PRESSIONE R PARA JOGAR DE NOVO', centerx=380, centery=300, color=(white), fontname=('creepster'), fontsize=60)
-                
-
+        elif game_state == 'done' and mc1_dead == False:
+            screen.clear()
+            screen.draw.text('JOGO CONCLUIDO', centerx=380, centery=250, color=(white), fontname=('creepster'), fontsize=60)
+            screen.draw.text('PRESSIONE M PARA VOLTAR AO MENU', centerx=400, centery=340, color=(white), fontname=('creepster'), fontsize=60)
+            if keyboard.m:
+                mc_kills = 0
+                en1.reset()
+                en2.reset()
+                mc1.reset()
+                game_state = 'menu'
+        
 
 def handle_collision(character, surfaces):
     collision_type = None
@@ -204,7 +226,8 @@ def handle_collision(character, surfaces):
                     try:
                         character._velocity_y = 0
                     except AttributeError:
-                        pass # Continua se o personagem não tiver a variável
+                        # continua se o personagem não tiver a variável
+                        pass 
                     collision_type = 'bottom'
                     break
             elif min_overlap == overlap_left:
@@ -216,7 +239,7 @@ def handle_collision(character, surfaces):
                 collision_type = 'right'
                 break
     
-    # Aplica a lógica de pulo e gravidade com try...except
+    # Aplica a lógica de pulo e gravidade
     try:
         if collision_type == 'top':
             character._is_jumping = False
@@ -241,10 +264,44 @@ def handle_collision(character, surfaces):
     return collision_type
 
 def move_towards_target_horizontal(enemy, target, speed=2.0):
-    # Move apenas no eixo X
     if target.actor.x > enemy.actor.x:
         enemy.actor.x += speed
     elif target.actor.x < enemy.actor.x:
         enemy.actor.x -= speed
-
+        
+        
+def on_mouse_down(pos):
+    global game_state, sound_on
+    
+    if game_state == 'menu':
+        if button_play._actor.collidepoint(pos):
+            if sound_on:
+                sounds.seleciona_opcao.play()
+                game_state = 'game'
+                print("Jogo iniciado")
+            else:
+                game_state = 'game'
+                print("Jogo iniciado")
+            
+        elif button_close._actor.collidepoint(pos):
+            if sound_on:
+                sounds.seleciona_opcao.play()
+                print("Saindo do jogo")
+                raise SystemExit
+            else: 
+                print("Saindo do jogo")
+                raise SystemExit
+            
+        elif button_sound._actor.collidepoint(pos):
+            if sound_on:
+                sounds.seleciona_opcao.play()
+                sound_on = False
+                music.stop()
+                print("Som alterado")
+            else:
+                sound_on = True
+                music.play('game_background')
+                music.set_volume(0.4)
+                print("Som alterado")
+                
 pgzrun.go()
