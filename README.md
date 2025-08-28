@@ -26,6 +26,8 @@ Seta para direita: Anda para frente
 
 Seta para esquerda: Anda para trás
 
+Barra de espaço: Ataca
+
 ## Processo de Desenvolvimento
 Jogo desenvolvido 100% em python utilizando apenas a biblioteca PygameZero para auxílio.
 
